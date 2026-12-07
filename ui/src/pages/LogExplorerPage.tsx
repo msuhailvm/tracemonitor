@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,52 +9,68 @@ import {
   RefreshCw,
   Search,
   X,
-} from 'lucide-react';
-import { apiClient } from '../api/client';
-import { EventVolumeHistogram } from '../components/EventVolumeHistogram';
-import { LogDetailDrawer } from '../components/LogDetailDrawer';
-import type { LogSummaryDto } from '../types/telemetry';
+} from "lucide-react";
+import { apiClient } from "../api/client";
+import { EventVolumeHistogram } from "../components/EventVolumeHistogram";
+import { LogDetailDrawer } from "../components/LogDetailDrawer";
+import type { LogSummaryDto } from "../types/telemetry";
 
 const TIME_PRESETS = [
-  { label: 'Last 15m', minutes: 15 },
-  { label: 'Last 1h', minutes: 60 },
-  { label: 'Last 6h', minutes: 360 },
-  { label: 'Last 24h', minutes: 1440 },
-  { label: 'Last 7d', minutes: 10080 },
-  { label: 'All Time', minutes: 0 },
+  { label: "Last 15m", minutes: 15 },
+  { label: "Last 1h", minutes: 60 },
+  { label: "Last 6h", minutes: 360 },
+  { label: "Last 24h", minutes: 1440 },
+  { label: "Last 7d", minutes: 10080 },
+  { label: "All Time", minutes: 0 },
 ];
 
 const REFRESH_OPTIONS = [
-  { label: 'Off', ms: 0 },
-  { label: '5s', ms: 5000 },
-  { label: '15s', ms: 15000 },
-  { label: '30s', ms: 30000 },
+  { label: "Off", ms: 0 },
+  { label: "5s", ms: 5000 },
+  { label: "15s", ms: 15000 },
+  { label: "30s", ms: 30000 },
 ];
 
-const LEVELS = ['Critical', 'Error', 'Warning', 'Information', 'Debug'];
-const EVENT_TYPES = ['Request', 'OutgoingHttp', 'Exception', 'Log', 'Lifecycle'];
-const STATUS_BUCKETS = ['2xx', '4xx', '5xx'];
+const LEVELS = ["Critical", "Error", "Warning", "Information", "Debug"];
+const EVENT_TYPES = [
+  "Request",
+  "OutgoingHttp",
+  "Exception",
+  "Log",
+  "Lifecycle",
+];
+const STATUS_BUCKETS = ["2xx", "4xx", "5xx"];
 
 export function LogExplorerPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialQ = searchParams.get('q') ?? '';
-  const initialAppIds = searchParams.get('appId') ? searchParams.get('appId')!.split(',').filter(Boolean) : [];
-  const initialLevels = searchParams.get('level') ? searchParams.get('level')!.split(',').filter(Boolean) : [];
-  const initialEventTypes = searchParams.get('eventType')
-    ? searchParams.get('eventType')!.split(',').filter(Boolean)
+  const initialQ = searchParams.get("q") ?? "";
+  const initialAppIds = searchParams.get("appId")
+    ? searchParams.get("appId")!.split(",").filter(Boolean)
     : [];
-  const initialFrom = searchParams.get('from');
-  const initialTo = searchParams.get('to');
+  const initialLevels = searchParams.get("level")
+    ? searchParams.get("level")!.split(",").filter(Boolean)
+    : [];
+  const initialEventTypes = searchParams.get("eventType")
+    ? searchParams.get("eventType")!.split(",").filter(Boolean)
+    : [];
+  const initialFrom = searchParams.get("from");
+  const initialTo = searchParams.get("to");
 
   const [searchInput, setSearchInput] = useState(initialQ);
   const [submittedQuery, setSubmittedQuery] = useState(initialQ);
   const [selectedAppIds, setSelectedAppIds] = useState<string[]>(initialAppIds);
   const [selectedLevels, setSelectedLevels] = useState<string[]>(initialLevels);
-  const [selectedEventTypes, setSelectedEventTypes] = useState<string[]>(initialEventTypes);
-  const [statusRange, setStatusRange] = useState<string>(searchParams.get('statusRange') ?? '');
-  const [timeMinutes, setTimeMinutes] = useState<number>(60);
-  const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(
-    initialFrom && initialTo ? { from: initialFrom, to: initialTo } : null
+  const [selectedEventTypes, setSelectedEventTypes] =
+    useState<string[]>(initialEventTypes);
+  const [statusRange, setStatusRange] = useState<string>(
+    searchParams.get("statusRange") ?? "",
+  );
+  const [timeMinutes, setTimeMinutes] = useState<number>(1440);
+  const [customRange, setCustomRange] = useState<{
+    from: string;
+    to: string;
+  } | null>(
+    initialFrom && initialTo ? { from: initialFrom, to: initialTo } : null,
   );
   const [refreshMs, setRefreshMs] = useState<number>(0);
   const [page, setPage] = useState(1);
@@ -70,7 +86,7 @@ export function LogExplorerPage() {
   }, []);
 
   const { data: apps = [] } = useQuery({
-    queryKey: ['applications'],
+    queryKey: ["applications"],
     queryFn: apiClient.getApplications,
     staleTime: 60_000,
   });
@@ -97,7 +113,7 @@ export function LogExplorerPage() {
 
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: [
-      'logs',
+      "logs",
       submittedQuery,
       selectedAppIds,
       selectedLevels,
@@ -129,7 +145,7 @@ export function LogExplorerPage() {
     refetch: refetchVolume,
   } = useQuery({
     queryKey: [
-      'logs-volume',
+      "logs-volume",
       submittedQuery,
       selectedAppIds,
       selectedLevels,
@@ -148,7 +164,7 @@ export function LogExplorerPage() {
         statusRange: statusRange || undefined,
         from: fromIso,
         to: toIso,
-        groupBy: 'level',
+        groupBy: "level",
       }),
     refetchInterval: refreshMs > 0 && !customRange ? refreshMs : false,
   });
@@ -174,18 +190,24 @@ export function LogExplorerPage() {
     setSubmittedQuery(searchInput.trim());
   };
 
-  const toggleItem = (list: string[], value: string, setter: (v: string[]) => void) => {
+  const toggleItem = (
+    list: string[],
+    value: string,
+    setter: (v: string[]) => void,
+  ) => {
     setPage(1);
-    setter(list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
+    setter(
+      list.includes(value) ? list.filter((x) => x !== value) : [...list, value],
+    );
   };
 
   const clearAllFilters = () => {
-    setSearchInput('');
-    setSubmittedQuery('');
+    setSearchInput("");
+    setSubmittedQuery("");
     setSelectedAppIds([]);
     setSelectedLevels([]);
     setSelectedEventTypes([]);
-    setStatusRange('');
+    setStatusRange("");
     setCustomRange(null);
     setPage(1);
   };
@@ -198,7 +220,9 @@ export function LogExplorerPage() {
     Boolean(statusRange) ||
     Boolean(customRange);
 
-  const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / data.pageSize)) : 1;
+  const totalPages = data
+    ? Math.max(1, Math.ceil(data.totalCount / data.pageSize))
+    : 1;
 
   useEffect(() => {
     const items = data?.items ?? [];
@@ -207,15 +231,15 @@ export function LogExplorerPage() {
       const target = e.target as HTMLElement | null;
       if (
         target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
           target.isContentEditable)
       ) {
         return;
       }
 
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         if (selectedLogId !== null) {
           e.preventDefault();
           setSelectedLogId(null);
@@ -223,33 +247,45 @@ export function LogExplorerPage() {
         return;
       }
 
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
       if (items.length === 0) return;
 
       e.preventDefault();
-      const currentIndex = selectedLogId !== null ? items.findIndex((item) => item.id === selectedLogId) : -1;
+      const currentIndex =
+        selectedLogId !== null
+          ? items.findIndex((item) => item.id === selectedLogId)
+          : -1;
 
       let nextIndex: number;
-      if (e.key === 'ArrowDown') {
-        nextIndex = currentIndex === -1 ? 0 : Math.min(items.length - 1, currentIndex + 1);
+      if (e.key === "ArrowDown") {
+        nextIndex =
+          currentIndex === -1
+            ? 0
+            : Math.min(items.length - 1, currentIndex + 1);
       } else {
-        nextIndex = currentIndex === -1 ? items.length - 1 : Math.max(0, currentIndex - 1);
+        nextIndex =
+          currentIndex === -1
+            ? items.length - 1
+            : Math.max(0, currentIndex - 1);
       }
 
       const nextId = items[nextIndex].id;
       setSelectedLogId(nextId);
-      rowRefs.current.get(nextId)?.scrollIntoView({ block: 'nearest' });
+      rowRefs.current.get(nextId)?.scrollIntoView({ block: "nearest" });
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [data?.items, selectedLogId]);
 
   return (
     <div className="h-[calc(100vh-3.5rem)] flex flex-col overflow-hidden">
       {/* Top Search & Controls Bar */}
       <div className="border-b border-slate-800 bg-slate-900/50 px-4 py-3 flex flex-wrap items-center gap-3">
-        <form onSubmit={handleSearchSubmit} className="flex-1 min-w-[260px] flex items-center gap-2">
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex-1 min-w-[260px] flex items-center gap-2"
+        >
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -263,8 +299,8 @@ export function LogExplorerPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setSearchInput('');
-                  setSubmittedQuery('');
+                  setSearchInput("");
+                  setSubmittedQuery("");
                   setPage(1);
                 }}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200 cursor-pointer"
@@ -331,7 +367,9 @@ export function LogExplorerPage() {
           className="p-2 rounded-md bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-300 cursor-pointer"
           title="Refresh now"
         >
-          <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin text-emerald-400' : ''}`} />
+          <RefreshCw
+            className={`w-4 h-4 ${isFetching ? "animate-spin text-emerald-400" : ""}`}
+          />
         </button>
       </div>
 
@@ -359,20 +397,39 @@ export function LogExplorerPage() {
             {apps.length === 0 ? (
               <p className="text-sm text-slate-500">No apps registered yet.</p>
             ) : (
-              apps.map((app) => (
-                <label
-                  key={app.id}
-                  className="flex items-center gap-2.5 text-sm text-slate-300 hover:text-slate-100 cursor-pointer py-1"
-                >
+              <>
+                <label className="flex items-center gap-2.5 text-sm text-slate-300 hover:text-slate-100 cursor-pointer py-1">
                   <input
                     type="checkbox"
-                    checked={selectedAppIds.includes(app.id)}
-                    onChange={() => toggleItem(selectedAppIds, app.id, setSelectedAppIds)}
+                    checked={selectedAppIds.length === 0}
+                    onChange={() => {
+                      setPage(1);
+                      setSelectedAppIds([]);
+                    }}
                     className="w-4 h-4 rounded border-slate-700 bg-slate-950 accent-emerald-500"
                   />
-                  <span className="truncate">{app.name}</span>
+                  <span className="truncate font-medium">All APIs</span>
                 </label>
-              ))
+                {apps.map((app) => (
+                  <label
+                    key={app.id}
+                    className="flex items-center gap-2.5 text-sm text-slate-300 hover:text-slate-100 cursor-pointer py-1"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedAppIds.includes(app.id)}
+                      onChange={() => {
+                        setPage(1);
+                        setSelectedAppIds(
+                          selectedAppIds.includes(app.id) ? [] : [app.id],
+                        );
+                      }}
+                      className="w-4 h-4 rounded border-slate-700 bg-slate-950 accent-emerald-500"
+                    />
+                    <span className="truncate">{app.name}</span>
+                  </label>
+                ))}
+              </>
             )}
           </FacetGroup>
 
@@ -386,7 +443,9 @@ export function LogExplorerPage() {
                 <input
                   type="checkbox"
                   checked={selectedLevels.includes(lvl)}
-                  onChange={() => toggleItem(selectedLevels, lvl, setSelectedLevels)}
+                  onChange={() =>
+                    toggleItem(selectedLevels, lvl, setSelectedLevels)
+                  }
                   className="w-4 h-4 rounded border-slate-700 bg-slate-950 accent-emerald-500"
                 />
                 <LevelDot level={lvl} />
@@ -405,7 +464,9 @@ export function LogExplorerPage() {
                 <input
                   type="checkbox"
                   checked={selectedEventTypes.includes(t)}
-                  onChange={() => toggleItem(selectedEventTypes, t, setSelectedEventTypes)}
+                  onChange={() =>
+                    toggleItem(selectedEventTypes, t, setSelectedEventTypes)
+                  }
                   className="w-4 h-4 rounded border-slate-700 bg-slate-950 accent-emerald-500"
                 />
                 <span>{t}</span>
@@ -421,12 +482,12 @@ export function LogExplorerPage() {
                   key={bucket}
                   onClick={() => {
                     setPage(1);
-                    setStatusRange(statusRange === bucket ? '' : bucket);
+                    setStatusRange(statusRange === bucket ? "" : bucket);
                   }}
                   className={`px-3 py-1.5 rounded text-sm font-mono border transition-colors cursor-pointer ${
                     statusRange === bucket
-                      ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? "bg-emerald-500/20 border-emerald-500 text-emerald-300"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200"
                   }`}
                 >
                   {bucket}
@@ -452,8 +513,15 @@ export function LogExplorerPage() {
             <div>
               {data ? (
                 <span>
-                  Showing <strong className="text-slate-200">{data.items.length}</strong> of{' '}
-                  <strong className="text-slate-200">{data.totalCount.toLocaleString()}</strong> events
+                  Showing{" "}
+                  <strong className="text-slate-200">
+                    {data.items.length}
+                  </strong>{" "}
+                  of{" "}
+                  <strong className="text-slate-200">
+                    {data.totalCount.toLocaleString()}
+                  </strong>{" "}
+                  events
                 </span>
               ) : (
                 <span>Loading events...</span>
@@ -497,13 +565,19 @@ export function LogExplorerPage() {
               <tbody className="divide-y divide-slate-800/60 font-mono">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-400 font-sans">
+                    <td
+                      colSpan={7}
+                      className="py-12 text-center text-slate-400 font-sans"
+                    >
                       Searching logs...
                     </td>
                   </tr>
                 ) : !data || data.items.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-500 font-sans">
+                    <td
+                      colSpan={7}
+                      className="py-12 text-center text-slate-500 font-sans"
+                    >
                       No logs match your current filters.
                     </td>
                   </tr>
@@ -524,15 +598,15 @@ export function LogExplorerPage() {
                         onClick={() => setSelectedLogId(row.id)}
                         className={`cursor-pointer transition-colors ${
                           isSelected
-                            ? 'bg-emerald-500/15 hover:bg-emerald-500/20'
-                            : 'hover:bg-slate-800/60'
+                            ? "bg-emerald-500/15 hover:bg-emerald-500/20"
+                            : "hover:bg-slate-800/60"
                         }`}
                       >
                         <td
                           className={`py-2.5 px-5 whitespace-nowrap border-l-2 ${
                             isSelected
-                              ? 'border-l-emerald-400 text-slate-200'
-                              : 'border-l-transparent text-slate-400'
+                              ? "border-l-emerald-400 text-slate-200"
+                              : "border-l-transparent text-slate-400"
                           }`}
                         >
                           {new Date(row.timestamp).toLocaleString()}
@@ -549,27 +623,44 @@ export function LogExplorerPage() {
                           {row.eventType}
                         </td>
                         <td className="py-2.5 px-5 whitespace-nowrap">
-                          {row.statusCode != null ? <StatusBadge code={row.statusCode} /> : '—'}
+                          {row.statusCode != null ? (
+                            <StatusBadge code={row.statusCode} />
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="py-2.5 px-5 text-right text-slate-400 whitespace-nowrap">
-                          {row.elapsedMs != null ? `${row.elapsedMs.toFixed(0)}ms` : '—'}
+                          {row.elapsedMs != null
+                            ? `${row.elapsedMs.toFixed(0)}ms`
+                            : "—"}
                         </td>
                         <td className="py-2.5 px-5 text-slate-200 max-w-3xl truncate">
                           {row.httpMethod && (
-                            <span className="text-sky-400 font-semibold mr-1.5">{row.httpMethod}</span>
+                            <span className="text-sky-400 font-semibold mr-1.5">
+                              {row.httpMethod}
+                            </span>
                           )}
                           {row.targetHost ? (
-                            <span className="text-indigo-300 mr-1">{row.targetHost}</span>
-                          ) : null}
-                          {row.requestPath && !row.message?.includes(row.requestPath) ? (
-                            <span className="text-slate-300 mr-2">
-                              {row.requestPath}
-                              {row.queryString ?? ''}
+                            <span className="text-indigo-300 mr-1">
+                              {row.targetHost}
                             </span>
                           ) : null}
-                          <span className="text-slate-300">{row.message || row.exceptionType || '—'}</span>
-                          {row.queryString && row.message && !row.message.includes(row.queryString) ? (
-                            <span className="text-slate-400 ml-1.5">{row.queryString}</span>
+                          {row.requestPath &&
+                          !row.message?.includes(row.requestPath) ? (
+                            <span className="text-slate-300 mr-2">
+                              {row.requestPath}
+                              {row.queryString ?? ""}
+                            </span>
+                          ) : null}
+                          <span className="text-slate-300">
+                            {row.message || row.exceptionType || "—"}
+                          </span>
+                          {row.queryString &&
+                          row.message &&
+                          !row.message.includes(row.queryString) ? (
+                            <span className="text-slate-400 ml-1.5">
+                              {row.queryString}
+                            </span>
                           ) : null}
                         </td>
                       </tr>
@@ -592,7 +683,13 @@ export function LogExplorerPage() {
   );
 }
 
-function FacetGroup({ title, children }: { title: string; children: React.ReactNode }) {
+function FacetGroup({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <div>
       <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
@@ -605,30 +702,32 @@ function FacetGroup({ title, children }: { title: string; children: React.ReactN
 
 function LevelDot({ level }: { level: string }) {
   const color =
-    level === 'Critical' || level === 'Error'
-      ? 'bg-rose-500'
-      : level === 'Warning'
-        ? 'bg-amber-400'
-        : level === 'Information'
-          ? 'bg-sky-400'
-          : 'bg-slate-500';
+    level === "Critical" || level === "Error"
+      ? "bg-rose-500"
+      : level === "Warning"
+        ? "bg-amber-400"
+        : level === "Information"
+          ? "bg-sky-400"
+          : "bg-slate-500";
   return <span className={`w-2 h-2 rounded-full ${color}`} />;
 }
 
 function LevelBadge({ level }: { level: string }) {
   const styles =
-    level === 'Critical'
-      ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-      : level === 'Error'
-        ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-        : level === 'Warning'
-          ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-          : level === 'Information'
-            ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
-            : 'bg-slate-800 text-slate-400 border-slate-700';
+    level === "Critical"
+      ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+      : level === "Error"
+        ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+        : level === "Warning"
+          ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+          : level === "Information"
+            ? "bg-sky-500/15 text-sky-300 border-sky-500/30"
+            : "bg-slate-800 text-slate-400 border-slate-700";
 
   return (
-    <span className={`px-1.5 py-0.5 rounded border text-[11px] font-sans font-medium ${styles}`}>
+    <span
+      className={`px-1.5 py-0.5 rounded border text-[11px] font-sans font-medium ${styles}`}
+    >
       {level}
     </span>
   );
@@ -637,11 +736,11 @@ function LevelBadge({ level }: { level: string }) {
 function StatusBadge({ code }: { code: number }) {
   const styles =
     code >= 500
-      ? 'text-rose-400'
+      ? "text-rose-400"
       : code >= 400
-        ? 'text-amber-400'
+        ? "text-amber-400"
         : code >= 200 && code < 300
-          ? 'text-emerald-400'
-          : 'text-slate-300';
+          ? "text-emerald-400"
+          : "text-slate-300";
   return <span className={`font-semibold ${styles}`}>{code}</span>;
 }
